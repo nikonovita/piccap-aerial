@@ -1,0 +1,118 @@
+--- a/src/settings.h
++++ b/src/settings.h
+@@ -32,6 +32,7 @@
+ 
+     bool no_hdr;
+     bool no_powerstate;
++    bool capture_screensaver;
+ } settings_t;
+ 
+ void settings_init(settings_t*);
+--- a/src/settings.c
++++ b/src/settings.c
+@@ -24,6 +24,7 @@
+ 
+     settings->no_hdr = false;
+     settings->no_powerstate = false;
++    settings->capture_screensaver = false;
+ 
+     settings->dump_frames = false;
+ }
+@@ -83,6 +84,8 @@
+         jboolean_get(value, &settings->no_hdr);
+     if ((value = jobject_get(source, j_cstr_to_buffer("nopowerstate"))) && jis_boolean(value))
+         jboolean_get(value, &settings->no_powerstate);
++    if ((value = jobject_get(source, j_cstr_to_buffer("capture-screensaver"))) && jis_boolean(value))
++        jboolean_get(value, &settings->capture_screensaver);
+ 
+     return 0;
+ }
+@@ -110,6 +113,7 @@
+ 
+     jobject_set(target, j_cstr_to_buffer("nohdr"), jboolean_create(settings->no_hdr));
+     jobject_set(target, j_cstr_to_buffer("nopowerstate"), jboolean_create(settings->no_powerstate));
++    jobject_set(target, j_cstr_to_buffer("capture-screensaver"), jboolean_create(settings->capture_screensaver));
+ 
+     return 0;
+ }
+--- a/src/service.h
++++ b/src/service.h
+@@ -11,6 +11,7 @@
+     bool running;
+     bool connected;
+     bool power_paused;
++    char power_state[64];
+ 
+     capture_backend_t ui_backend;
+     capture_backend_t video_backend;
+--- a/src/service.c
++++ b/src/service.c
+@@ -2,6 +2,7 @@
+ #include "hyperion_client.h"
+ #include "json_rpc_client.h"
+ #include "log.h"
++#include "power_policy.h"
+ #include "pthread.h"
+ #include "settings.h"
+ #include "unicapture.h"
+@@ -261,6 +262,9 @@
+     jobject_set(jobj, j_cstr_to_buffer("version"), jstring_create(HYPERION_WEBOS_VERSION));
+     jobject_set(jobj, j_cstr_to_buffer("isRunning"), jboolean_create(service->running));
+     jobject_set(jobj, j_cstr_to_buffer("connected"), jboolean_create(service->connected));
++    jobject_set(jobj, j_cstr_to_buffer("powerState"), jstring_create(service->power_state));
++    jobject_set(jobj, j_cstr_to_buffer("powerPaused"), jboolean_create(service->power_paused));
++    jobject_set(jobj, j_cstr_to_buffer("captureScreensaverSupported"), jboolean_create(true));
+     jobject_set(jobj, j_cstr_to_buffer("videoBackend"), service->video_backend.name ? jstring_create(service->video_backend.name) : jnull());
+     jobject_set(jobj, j_cstr_to_buffer("videoRunning"), jboolean_create(service->unicapture.video_capture_running));
+     jobject_set(jobj, j_cstr_to_buffer("uiBackend"), service->ui_backend.name ? jstring_create(service->ui_backend.name) : jnull());
+@@ -365,10 +369,6 @@
+     jvalue_ref parsed;
+     service_t* service = (service_t*)data;
+ 
+-    if (service->settings->no_powerstate) {
+-        return false;
+-    }
+-
+     INFO("Power status callback message: %s", LSMessageGetPayload(msg));
+ 
+     jschema_info_init(&schema, jschema_all(), NULL, NULL);
+@@ -381,7 +381,7 @@
+     }
+ 
+     jvalue_ref state_ref = jobject_get(parsed, j_cstr_to_buffer("state"));
+-    if (!jis_valid(state_ref)) {
++    if (!jis_valid(state_ref) || !jis_string(state_ref)) {
+         DBG("power_callback: luna-reply does not contain 'state'");
+         j_release(&parsed);
+         return true;
+@@ -389,7 +389,14 @@
+ 
+     raw_buffer state_buf = jstring_get(state_ref);
+     const char* state_str = state_buf.m_str;
+-    bool target_state = strcmp(state_str, "Active") == 0;
++    snprintf(service->power_state, sizeof(service->power_state), "%s", state_str);
++    bool target_state = power_state_allows_capture(state_str, service->settings->capture_screensaver);
++
++    if (service->settings->no_powerstate) {
++        jstring_free_buffer(state_buf);
++        j_release(&parsed);
++        return true;
++    }
+ 
+     if (!service->running && target_state && service->power_paused) {
+         INFO("Resuming after power pause...");
+--- /dev/null
++++ b/src/power_policy.h
+@@ -0,0 +1,12 @@
++#pragma once
++
++#include <stdbool.h>
++#include <string.h>
++
++/* tvpowerd reports "Screen Saver" as a state on webOS 25. Never use
++ * the processing field: it can retain "Screen Saver Ready" after exit. */
++static inline bool power_state_allows_capture(const char* state, bool capture_screensaver)
++{
++    return state != NULL && (strcmp(state, "Active") == 0
++        || (capture_screensaver && strcmp(state, "Screen Saver") == 0));
++}
