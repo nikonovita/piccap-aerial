@@ -1,7 +1,9 @@
 # Experimental Aerial capture for LG webOS
 
-Target for on-device testing: LG OLED42C44LA, webOS 25 / 10.3.1-3006.
-This is an experimental candidate, not a confirmed fix for that television.
+Target tested on device: LG OLED42C44LA, webOS 25 / 10.3.1-3006,
+Aerial 3.1.1 and HyperHDR 22. This remains an experimental fork.
+Display output captured Aerial on the tested TV. Blended did not produce useful
+output there. Screen Off stopped capture and Screen On resumed it.
 
 ## Changes
 
@@ -16,6 +18,8 @@ This is an experimental candidate, not a confirmed fix for that television.
   backend's existing precedence. `Scaler output` also retains the old DILE_VT
   alternative-output flag (`0x4`).
 - The screensaver checkbox is disabled when an older, unpatched service is running.
+- Optional on-TV HyperHDR companion for PC/TV source switching, LED shutoff in
+  standby and local capture reconnection. See [setup](HYPERHDR_SWITCHING.md).
 
 On webOS 25/26 Aerial uses a web screensaver; older QML-specific advice is not
 necessarily applicable. The power-state change only helps when tvpowerd was

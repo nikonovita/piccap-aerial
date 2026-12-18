@@ -17,7 +17,7 @@
     "launch": "ares-launch org.webosbrew.piccap",
     "prebuild-all": "python3 scripts/apply-backend-patches.py",
     "prebuild-backend": "python3 scripts/apply-backend-patches.py",
-    "test": "node tests/aerial-settings.cjs && python3 tests/backend-patch.py"
+    "test": "node tests/aerial-settings.cjs && node tests/hyperhdr-tv-power.cjs && python3 tests/backend-patch.py"
   },
   "browserslist": [
     "chrome 38"

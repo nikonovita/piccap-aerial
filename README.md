@@ -1,5 +1,33 @@
 # PicCap - Hyperion Sender App | Ambilight for LG WebOS TVs 
 
+## Experimental webOS 25 / Aerial fork
+
+This fork adds opt-in capture during Aerial and an optional TV-side HyperHDR
+controller for setups that also forward a PC desktop to the TV.
+
+- New **Capture during screensaver** setting and power-state diagnostics in PicCap.
+- Selectable capture outputs, including Display and Blended.
+- Capture pauses when the OLED display is off or the TV enters standby.
+- Optional HyperHDR source switching: use the PC capture on its configured HDMI
+  input with a good signal, and switch to local PicCap for TV apps, Aerial and
+  the LG No Signal screen.
+- The optional controller disables LED output while the TV is off, even if a PC
+  keeps sending frames, and attempts to reconnect PicCap after a lost local stream.
+
+Tested on LG OLED42C44LA with webOS 25 (10.3.1), Aerial 3.1.1 and HyperHDR 22.
+Display output worked for Aerial and normal YouTube playback; Blended did not
+produce useful Aerial output on this model. Device and firmware compatibility
+can vary.
+
+**Installation:** download the `piccap_ipk` artifact from the latest successful
+[GitHub Actions build](https://github.com/nikonovita/piccap-aerial/actions),
+install it on a rooted TV, enable Capture during screensaver and keep the power-state
+check enabled. See [Aerial setup and TV test results](docs/AERIAL.md) and
+[optional HyperHDR PC/TV switching setup](docs/HYPERHDR_SWITCHING.md).
+
+The optional controller is bundled with the IPK and requires explicit activation
+on the TV. Standard PicCap installations can continue without it.
+
   
 ## What's this?
 
