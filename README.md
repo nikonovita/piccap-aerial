@@ -1,5 +1,23 @@
 # PicCap - Hyperion Sender App | Ambilight for LG WebOS TVs 
 
+## Experimental webOS 25 / Aerial fork
+
+The active experimental implementation is in [feature/aerial-webos25](https://github.com/nikonovita/piccap-aerial/tree/feature/aerial-webos25) and [PR #1](https://github.com/nikonovita/piccap-aerial/pull/1).
+
+**What's new:**
+
+- Capture during Aerial/screensaver, with power state diagnostics and selectable capture output (Display, Blended and other backend outputs).
+- Capture pauses when the OLED display is off or the TV enters standby.
+- Optional HyperHDR companion for a PC forwarding its desktop to the TV: select PicCap for TV apps, Aerial and LG No Signal, restore automatic selection when the configured PC HDMI signal returns, and turn off LED output in standby.
+- Reconnect a running PicCap when its local source goes missing during a TV-selected period.
+
+Tested on LG OLED42C44LA with webOS 25 (10.3.1), Aerial 3.1.1 and HyperHDR 22. Display worked for Aerial and normal YouTube playback; Blended did not work for Aerial on that model. The packaged companion remains opt-in and compatibility varies by TV, firmware and LED setup.
+
+**Downloads and setup:** [experimental branch](https://github.com/nikonovita/piccap-aerial/tree/feature/aerial-webos25) · [Actions IPK artifacts](https://github.com/nikonovita/piccap-aerial/actions/workflows/build_piccap.yml?query=branch%3Afeature%2Faerial-webos25) · [Aerial guide](https://github.com/nikonovita/piccap-aerial/blob/feature/aerial-webos25/docs/AERIAL.md) · [HyperHDR PC/TV switching guide](https://github.com/nikonovita/piccap-aerial/blob/feature/aerial-webos25/docs/HYPERHDR_SWITCHING.md).
+
+The main branch retains the upstream base while the experimental implementation is reviewed in the PR.
+
+
   
 ## What's this?
 
