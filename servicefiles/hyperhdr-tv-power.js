@@ -14,7 +14,10 @@ const screenOn = new Set(['Active', 'Screen Saver']);
 const screenOff = new Set(['Screen Off', 'Active Standby', 'Standby', 'Suspend', 'Power Off', 'Off']);
 const pcInput = process.argv[2];
 let missingSince = 0;
-let recoveryAttempted = false;
+let nextRecovery = 0;
+let socketInode = null;
+let receiverMissingSince = 0;
+let nextReceiverRecovery = 0;
 
 function rpc(command) {
     return new Promise((resolve, reject) => {
@@ -58,6 +61,26 @@ async function getPowerState() {
     return (await luna('luna://com.webos.service.tvpower/power/getPowerState')).state;
 }
 
+async function receiverInfo(state) {
+    try {
+        const info = (await rpc({ command: 'serverinfo' })).info;
+        receiverMissingSince = 0;
+        return info;
+    } catch (error) {
+        const now = Date.now();
+        if (!receiverMissingSince) receiverMissingSince = now;
+        if (screenOn.has(state) && now - receiverMissingSince >= 5000 && now >= nextReceiverRecovery) {
+            nextReceiverRecovery = now + 60000;
+            const loader = await luna('luna://org.webosbrew.hyperhdr.loader.service/status');
+            if (!loader.running && screenOn.has(await getPowerState())) {
+                await luna('luna://org.webosbrew.hyperhdr.loader.service/start');
+                console.log('Restarted unavailable HyperHDR:', state);
+            }
+        }
+        throw error;
+    }
+}
+
 async function shouldSelectTv(state, input = pcInput, callLuna = luna) {
     if (state === 'Screen Saver') return true;
     if (state !== 'Active') return null;
@@ -78,36 +101,49 @@ async function shouldSelectTv(state, input = pcInput, callLuna = luna) {
     return null;
 }
 
+async function checkLocalSource(state, info) {
+    let inode = null;
+    try { inode = fs.statSync('/tmp/hyperhdr-domain').ino; } catch (_) { /* receiver may be restarting */ }
+    if (inode !== socketInode) {
+        socketInode = inode;
+        missingSince = 0;
+        nextRecovery = 0;
+    }
+    const tv = info.priorities.find(item => item.active && item.origin === 'webos@LocalSocket');
+    if (tv) {
+        missingSince = 0;
+        nextRecovery = 0;
+        return tv;
+    }
+    const now = Date.now();
+    if (!missingSince) missingSince = now;
+    if (inode === null || now - missingSince < 7500 || now < nextRecovery) return null;
+    nextRecovery = now + 60000;
+    const status = await luna('luna://org.webosbrew.piccap.service/status');
+    if (status.isRunning && !status.powerPaused) {
+        fs.writeFileSync(reconnectMarker, 'pending\n', { mode: 0o600 });
+        await luna('luna://org.webosbrew.piccap.service/stop');
+        if (screenOn.has(await getPowerState())) {
+            await luna('luna://org.webosbrew.piccap.service/start');
+            fs.unlinkSync(reconnectMarker);
+            console.log('Reconnected PicCap after missing local source:', state);
+        }
+    }
+    return null;
+}
+
 async function reconcileSource(state) {
+    const info = await receiverInfo(state);
+    const tv = await checkLocalSource(state, info);
     const selectTv = await shouldSelectTv(state);
     if (selectTv === null) return null;
-    const result = await rpc({ command: 'serverinfo' });
-    const info = result.info;
     const owned = fs.existsSync(sourceMarker);
     if (selectTv) {
-        const tv = info.priorities.find(item => item.active && item.origin === 'webos@LocalSocket');
         if (!tv) {
             if (!owned && !info.priorities_autoselect) return true;
-            if (!missingSince) missingSince = Date.now();
-            if (!recoveryAttempted && Date.now() - missingSince >= 7500) {
-                recoveryAttempted = true;
-                const status = await luna('luna://org.webosbrew.piccap.service/status');
-                if (status.isRunning && !status.powerPaused) {
-                    fs.writeFileSync(reconnectMarker, 'pending\n', { mode: 0o600 });
-                    await luna('luna://org.webosbrew.piccap.service/stop');
-                    // Recheck power before restarting capture.
-                    if (screenOn.has(await getPowerState())) {
-                        await luna('luna://org.webosbrew.piccap.service/start');
-                        fs.unlinkSync(reconnectMarker);
-                        console.log('Reconnected PicCap after missing local source');
-                    }
-                }
-            }
             // Until the local source returns, do not display the PC's image.
             return false;
         }
-        missingSince = 0;
-        recoveryAttempted = false;
         if (!owned && !info.priorities_autoselect) return true;
         if (info.priorities_autoselect || !tv.visible) {
             fs.writeFileSync(sourceMarker, String(tv.priority), { mode: 0o600 });
@@ -122,10 +158,6 @@ async function reconcileSource(state) {
             console.log('Automatic source selection restored');
         }
         fs.unlinkSync(sourceMarker);
-    }
-    if (!selectTv) {
-        missingSince = 0;
-        recoveryAttempted = false;
     }
     return true;
 }

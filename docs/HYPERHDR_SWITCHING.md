@@ -43,8 +43,14 @@ The controller is opt-in and does not change general PicCap behavior on other TV
 | Screen Off / Active Standby / Standby | LED output disabled |
 
 During a TV-selected period, a missing local PicCap source temporarily suppresses
-LED output and triggers one capture reconnect attempt after a short delay, if
-PicCap is running. A manually stopped capture is not started by that recovery.
+LED output. The controller checks the local PicCap source whenever the TV screen
+is active, including while the PC source is selected. If the receiver's Unix
+socket is replaced or the source disappears, it attempts to reconnect a running
+PicCap after a short delay, with rate-limited retries. A manually stopped
+capture is not started by that recovery. If HyperHDR itself is unavailable and
+its loader confirms it stopped, the controller attempts to start it while the
+TV is active or displaying a screensaver. Disable this optional companion first
+if you need to deliberately stop HyperHDR for maintenance.
 The controller remembers which source/LED changes it made and restores automatic
 selection when the PC signal returns. Unknown HDMI transition states are left
 alone until a definite answer is available.
@@ -71,6 +77,12 @@ restored the physical LEDs, including in YouTube. Automated switching back to
 140 was observed on HDMI signal restoration. In Active Standby, disabling
 HyperHDR LEDDEVICE stopped the controller's UDP stream. After an independent
 HyperHDR restart, a PicCap stop/start restored the missing local stream.
+On the same TV, the revised controller automatically reconnected PicCap during
+HDMI after a controlled HyperHDR restart. During Aerial, a controlled HyperHDR
+stop was followed by automatic receiver restart, capture reconnection and
+selection of PicCap in approximately 20 seconds. The owner confirmed the physical
+LED colors followed Aerial again. The cause of the original HyperHDR process
+exit remains undetermined.
 
 The packaged enable/disable workflow and other firmware/controller combinations
 require additional on-device testing. API failures, unsupported capture planes
