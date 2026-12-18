@@ -2,31 +2,21 @@
 
 ## Experimental webOS 25 / Aerial fork
 
-This fork adds opt-in capture during Aerial and an optional TV-side HyperHDR
-controller for setups that also forward a PC desktop to the TV.
+The active experimental implementation is in [feature/aerial-webos25](https://github.com/nikonovita/piccap-aerial/tree/feature/aerial-webos25) and [PR #1](https://github.com/nikonovita/piccap-aerial/pull/1).
 
-- New **Capture during screensaver** setting and power-state diagnostics in PicCap.
-- Selectable capture outputs, including Display and Blended.
+**What's new:**
+
+- Capture during Aerial/screensaver, with power state diagnostics and selectable capture output (Display, Blended and other backend outputs).
 - Capture pauses when the OLED display is off or the TV enters standby.
-- Optional HyperHDR source switching: use the PC capture on its configured HDMI
-  input with a good signal, and switch to local PicCap for TV apps, Aerial and
-  the LG No Signal screen.
-- The optional controller disables LED output while the TV is off, even if a PC
-  keeps sending frames, and attempts to reconnect PicCap after a lost local stream.
+- Optional HyperHDR companion for a PC forwarding its desktop to the TV: select PicCap for TV apps, Aerial and LG No Signal, restore automatic selection when the configured PC HDMI signal returns, and turn off LED output in standby.
+- Reconnect a running PicCap when its local source goes missing during a TV-selected period.
 
-Tested on LG OLED42C44LA with webOS 25 (10.3.1), Aerial 3.1.1 and HyperHDR 22.
-Display output worked for Aerial and normal YouTube playback; Blended did not
-produce useful Aerial output on this model. Device and firmware compatibility
-can vary.
+Tested on LG OLED42C44LA with webOS 25 (10.3.1), Aerial 3.1.1 and HyperHDR 22. Display worked for Aerial and normal YouTube playback; Blended did not work for Aerial on that model. The packaged companion remains opt-in and compatibility varies by TV, firmware and LED setup.
 
-**Installation:** download the `piccap_ipk` artifact from the latest successful
-[GitHub Actions build](https://github.com/nikonovita/piccap-aerial/actions),
-install it on a rooted TV, enable Capture during screensaver and keep the power-state
-check enabled. See [Aerial setup and TV test results](docs/AERIAL.md) and
-[optional HyperHDR PC/TV switching setup](docs/HYPERHDR_SWITCHING.md).
+**Downloads and setup:** [experimental branch](https://github.com/nikonovita/piccap-aerial/tree/feature/aerial-webos25) · [Actions IPK artifacts](https://github.com/nikonovita/piccap-aerial/actions/workflows/build_piccap.yml?query=branch%3Afeature%2Faerial-webos25) · [Aerial guide](https://github.com/nikonovita/piccap-aerial/blob/feature/aerial-webos25/docs/AERIAL.md) · [HyperHDR PC/TV switching guide](https://github.com/nikonovita/piccap-aerial/blob/feature/aerial-webos25/docs/HYPERHDR_SWITCHING.md).
 
-The optional controller is bundled with the IPK and requires explicit activation
-on the TV. Standard PicCap installations can continue without it.
+The main branch retains the upstream base while the experimental implementation is reviewed in the PR.
+
 
   
 ## What's this?
