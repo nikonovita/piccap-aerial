@@ -4,7 +4,6 @@ const availableQuirks = {
   // DILE_VT
   QUIRK_DILE_VT_CREATE_EX: '0x1',
   QUIRK_DILE_VT_NO_FREEZE_CAPTURE: '0x2',
-  QUIRK_DILE_VT_DUMP_LOCATION_2: '0x4',
   // vtCapture
   QUIRK_VTCAPTURE_FORCE_CAPTURE: '0x100',
 };
@@ -141,6 +140,8 @@ function getStatus() {
           document.getElementById('txtInfoVideo').innerHTML = result.videoRunning ? `Capturing with ${result.videoBackend}` : 'Not capturing';
           document.getElementById('txtInfoUI').innerHTML = result.uiRunning ? `Capturing with ${result.uiBackend}` : 'Not capturing';
           document.getElementById('txtInfoFPS').innerHTML = result.framerate.toFixed(2); /* Round to 2 decimal points */
+          document.getElementById('txtInfoPower').textContent = `${result.powerState || 'Unknown'}${result.powerPaused ? ' (capture paused)' : ''}`;
+          document.getElementById('checkSettingsCaptureScreensaver').disabled = result.captureScreensaverSupported !== true;
 
           document.getElementById('txtInfoState').innerHTML = 'Status info refreshed';
         } else {
@@ -217,6 +218,7 @@ function getSettings() {
           Object.keys(availableQuirks).forEach((quirk) => {
             logIt(`Processing: ${quirk}`);
             const quirkval = availableQuirks[quirk];
+            document.getElementById(`checkSettings${quirk}`).checked = false;
             /* eslint-disable eqeqeq */
             if ((result.quirks & quirkval) == quirkval) {
               logIt(`Quirk ${quirk} enabled!`);
@@ -229,6 +231,13 @@ function getSettings() {
           document.getElementById('checkSettingsAutostart').checked = result.autostart;
           document.getElementById('checkSettingsNoHDR').checked = result.nohdr;
           document.getElementById('checkSettingsNoPowerstate').checked = result.nopowerstate;
+          document.getElementById('checkSettingsCaptureScreensaver').checked = result['capture-screensaver'] === true;
+          // Match the backend's precedence for configurations with multiple output bits.
+          let output = 0;
+          [4, 8, 16, 32, 64].forEach((bit) => {
+            if ((result.quirks & bit) !== 0) output = bit;
+          });
+          document.getElementById('selectSettingsCaptureOutput').value = String(output);
           document.getElementById('checkSettingsNV12').checked = result.nv12;
 
           logIt('Loading settings done!');
@@ -300,6 +309,9 @@ window.serviceResetSettings = () => {
     vsync: true,
     autostart: false,
     nv12: false,
+    nohdr: false,
+    nopowerstate: false,
+    'capture-screensaver': false,
   };
   logIt(config);
 
@@ -311,6 +323,7 @@ window.serviceSaveSettings = () => {
   document.getElementById('txtInfoState').innerHTML = 'Collecting settings..';
 
   let quirkcalc = 0;
+  quirkcalc |= parseInt(document.getElementById('selectSettingsCaptureOutput').value, 10) || 0;
   Object.keys(availableQuirks).forEach((quirk) => {
     logIt(`Processing quirk: ${quirk}`);
     const quirkval = availableQuirks[quirk];
@@ -390,6 +403,7 @@ window.serviceSaveSettings = () => {
     autostart: document.getElementById('checkSettingsAutostart').checked,
     nohdr: document.getElementById('checkSettingsNoHDR').checked,
     nopowerstate: document.getElementById('checkSettingsNoPowerstate').checked,
+    'capture-screensaver': document.getElementById('checkSettingsCaptureScreensaver').checked,
     nv12: document.getElementById('checkSettingsNV12').checked,
 };
 

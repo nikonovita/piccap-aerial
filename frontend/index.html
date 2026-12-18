@@ -159,7 +159,7 @@
              </li>
              <li>
                <div class="checkboxes blueMode">
-                 <label for="checkSettingsQUIRK_DILE_VT_DUMP_LOCATION_2">QUIRK_DILE_VT_DUMP_LOCATION_2<input type="checkbox" id="checkSettingsQUIRK_DILE_VT_DUMP_LOCATION_2"/></label>
+                 <p>Alternative DILE_VT output is available in Capture output below.</p>
                </div>
              </li>
            </ul>
@@ -171,6 +171,18 @@
            <ul>
              <li>
                <label><b>vtCapture quirks:</b></label>
+             </li>
+             <li>
+               <label for="selectSettingsCaptureOutput">Capture output</label>
+               <select id="selectSettingsCaptureOutput">
+                 <option value="0">Display (default)</option>
+                 <option value="16">Blended (experimental)</option>
+                 <option value="4">Scaler output / alternative DILE_VT</option>
+                 <option value="8">Scaler input</option>
+                 <option value="32">OSD (interface only)</option>
+                 <option value="64">Histogram (experimental)</option>
+               </select>
+               <p>For Aerial, test Display first, then Blended. Other outputs depend on the TV.</p>
              </li>
              <li>
                <div class="checkboxes blueMode">
@@ -193,6 +205,12 @@
                <div class="checkboxes blueMode">
                  <label for="checkSettingsNoPowerstate">Disable powerstate check<input type="checkbox" id="checkSettingsNoPowerstate"/></label>
                </div>
+             </li>
+             <li>
+               <div class="checkboxes blueMode">
+                 <label for="checkSettingsCaptureScreensaver">Capture during screensaver (experimental)<input type="checkbox" id="checkSettingsCaptureScreensaver" disabled/></label>
+               </div>
+               <p>Keeps capture active in Screen Saver state. Standby and Screen Off still pause it. Leave Disable powerstate check unchecked.</p>
              </li>
            </ul><br/>
          </div>
@@ -294,6 +312,8 @@
         
         <p> | FPS: </p>
         <p id="txtInfoFPS">n/a</p>
+        <p> | Power: </p>
+        <p id="txtInfoPower">n/a</p>
       </div>
     </div>
   </body>
